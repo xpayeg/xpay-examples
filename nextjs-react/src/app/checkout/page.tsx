@@ -143,6 +143,8 @@ function CheckoutForm({ checkout }: { checkout: Checkout }) {
       canConfirm: checkout.canConfirm,
       currency: checkout.currency,
       presentmentDetails: checkout.presentmentDetails,
+      total: checkout.total,
+      chargedTotal: checkout.chargedTotal,
       amountTotal: checkout.amountTotal,
       amountSubtotal: checkout.amountSubtotal,
       merchantName: checkout.merchantName,
@@ -162,11 +164,10 @@ function CheckoutForm({ checkout }: { checkout: Checkout }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // `checkout.currency` and the top-level amounts are what the card is
-  // charged. When the price is shown in another currency (a USD price charged
-  // in EGP), what the customer sees is in `presentmentDetails`. Read it first
-  // so the summary and the Pay button match the price the customer was quoted.
-  // The Payment Element tells the customer the charge amount itself.
+  // Every amount is in `checkout.currency`, the currency you priced in. When
+  // the card is charged in another currency (a USD price charged in EGP),
+  // `presentmentDetails` says what it is charged, and the Payment Element
+  // tells the customer that amount itself.
   const order = orderView(checkout);
 
   const hasPromo = (checkout.discounts?.length ?? 0) > 0;

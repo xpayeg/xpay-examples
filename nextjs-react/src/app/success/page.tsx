@@ -95,7 +95,7 @@ function SuccessContent() {
     : null;
 
   // The order in the currency it was priced in; `charge` is what the card
-  // paid when that was another currency (a USD price charged in EGP).
+  // paid when that was another currency (`presentmentDetails`).
   const order = orderView(session);
   const { currency, discount, tax, vat, platformFee } = order;
 

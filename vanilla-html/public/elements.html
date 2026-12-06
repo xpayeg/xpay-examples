@@ -120,12 +120,10 @@
       // Everything that can change after `initCheckout` lands in here.
       // We DO NOT hardcode amounts — the server is the source of truth.
       //
-      // `session.currency` and the top-level amounts are what the card is
-      // charged. When the price is shown in another currency (a USD price
-      // charged in EGP), what the customer sees is in `presentmentDetails`.
-      // `orderView()` reads that first, as the hosted checkout does, so the
-      // summary and the Pay button match the price the customer was quoted.
-      // The Payment Element tells the customer the charge amount itself.
+      // Every amount is in `session.currency`, the currency you priced in.
+      // When the card is charged in another currency (a USD price charged in
+      // EGP), `presentmentDetails` says what it is charged, and the Payment
+      // Element tells the customer that amount itself.
       function renderSession(session) {
         const order = orderView(session);
         const { currency } = order;

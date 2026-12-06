@@ -18,11 +18,11 @@ importers:
         specifier: ^5.71.10
         version: 5.100.14(react@19.3.1)
       '@xpayeg/react':
-        specifier: ^3.3.0
-        version: 3.3.0(@xpayeg/sdk@3.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^4.0.0
+        version: 4.0.0(@xpayeg/sdk@4.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@xpayeg/sdk':
-        specifier: ^3.3.0
-        version: 3.3.0
+        specifier: ^4.0.0
+        version: 4.0.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -534,16 +534,16 @@ packages:
   '@types/react@19.3.3':
     resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
 
-  '@xpayeg/react@3.3.0':
-    resolution: {integrity: sha512-Jou9FTD9uGumcBe8Z2NpX1w1fvWPdQw3PkK+WC4UdC5XDEMGpOeotSt1kSHSkKQH99k74BPIapAxwvF6uj+ZjQ==}
+  '@xpayeg/react@4.0.0':
+    resolution: {integrity: sha512-iJJKv8xuRPt34HozqV7Ub552AvMMiXHtGsip5w4X7YvosK0vG5XO00nHL0jePULk/tNw/uuWVaJviN0CmOtsjA==}
     engines: {node: '>=18'}
     peerDependencies:
-      '@xpayeg/sdk': ^3.0.0
+      '@xpayeg/sdk': ^4.0.0
       react: ^18 || ^19
       react-dom: ^18 || ^19
 
-  '@xpayeg/sdk@3.3.0':
-    resolution: {integrity: sha512-wZIofnGmWoCEwIJMdAU0vNs62g5DPJ7HgZh+Ocu7PviTTwD0bFkNL8VGtFuk3D6yZzV0Vy6s1pwiW7CXJyXR1g==}
+  '@xpayeg/sdk@4.0.0':
+    resolution: {integrity: sha512-ERR9Kf4wOOJ1JE8ekcFNbRKHg9/BIq/+QArbxATLvxgMdP6Yd1WiJ4xDydiPxkk9kNZBA5SLTviFb0yLMD1XUQ==}
     engines: {node: '>=18'}
 
   baseline-browser-mapping@2.10.32:
@@ -1105,13 +1105,13 @@ snapshots:
     dependencies:
       csstype: 3.2.3
 
-  '@xpayeg/react@3.3.0(@xpayeg/sdk@3.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@xpayeg/react@4.0.0(@xpayeg/sdk@4.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@xpayeg/sdk': 3.3.0
+      '@xpayeg/sdk': 4.0.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@xpayeg/sdk@3.3.0': {}
+  '@xpayeg/sdk@4.0.0': {}
 
   baseline-browser-mapping@2.10.32: {}
 

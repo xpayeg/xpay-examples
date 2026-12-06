@@ -1,11 +1,10 @@
 /*
  * A checkout session as the customer sees it.
  *
- * A session can show its price in one currency and charge the card in
- * another (a USD price charged in EGP). The top-level `currency` and amounts
- * are the charge; the shown amounts are in `presentmentDetails`, on the
- * session and on each line item. Read them first, as the XPay checkout does,
- * so the order is shown in one currency: the one the merchant priced in.
+ * Every amount on a session and its line items is in `currency`, the
+ * currency the merchant priced in. When the card is charged in another
+ * currency (a USD price charged in EGP), `presentmentDetails` says what it
+ * is charged: `{ presentmentAmount, presentmentCurrency, exchangeRate }`.
  *
  * Works on both the SDK's session (`initCheckout`) and the API's session
  * (`GET /checkout/sessions/:id`).
@@ -29,45 +28,37 @@ export function formatMoney(amount, currency) {
 const toNumber = (amount) => Number(amount ?? 0) || 0;
 
 /**
- * Every amount of the order in one currency, plus `charge`: what the card is
- * charged, when that is a different currency from the one shown.
+ * Every amount of the order in the price currency, plus `charge`: what the
+ * card is charged, when that is a different currency.
  */
 export function orderView(session) {
-  const shown = session.presentmentDetails;
   const totals = session.totalDetails;
-  const currency = shown?.currency ?? session.currency;
+  const charged = session.presentmentDetails;
 
   const lineItems = (session.lineItems ?? []).map((item, index) => {
-    const line = item.presentmentDetails;
     const quantity = item.quantity ?? 1;
-    const unitAmount = line ? line.unitAmount : toNumber(item.price?.unitAmount);
+    const unitAmount = toNumber(item.price?.unitAmount);
     return {
       id: item.id ?? String(index),
       name: item.price?.product?.name ?? item.description ?? "Item",
       quantity,
       unitAmount,
-      amountTotal: line
-        ? line.amountTotal
-        : item.amountTotal == null
-          ? unitAmount * quantity
-          : toNumber(item.amountTotal),
-      currency: line?.currency ?? item.price?.currency ?? session.currency,
+      amountTotal: item.amountTotal == null ? unitAmount * quantity : toNumber(item.amountTotal),
+      currency: session.currency,
     };
   });
 
-  const chargeTotal = toNumber(session.amountTotal);
   return {
-    currency,
+    currency: session.currency,
     lineItems,
-    amountSubtotal: shown ? shown.amountSubtotal : toNumber(session.amountSubtotal),
-    discount: shown ? (shown.amountDiscount ?? 0) : toNumber(totals?.amountDiscount),
-    tax: shown ? (shown.amountTax ?? 0) : toNumber(totals?.amountTax),
-    vat: shown ? (shown.amountCollectedVat ?? 0) : toNumber(totals?.amountCollectedVat),
-    platformFee: shown ? (shown.amountPlatformFee ?? 0) : toNumber(totals?.amountPlatformFee),
-    amountTotal: shown ? shown.amountTotal : chargeTotal,
-    charge:
-      shown && shown.currency !== session.currency
-        ? { amount: chargeTotal, currency: session.currency }
-        : null,
+    amountSubtotal: toNumber(session.amountSubtotal),
+    discount: toNumber(totals?.amountDiscount),
+    tax: toNumber(totals?.amountTax),
+    vat: toNumber(totals?.amountCollectedVat),
+    platformFee: toNumber(totals?.amountPlatformFee),
+    amountTotal: toNumber(session.amountTotal),
+    charge: charged
+      ? { amount: charged.presentmentAmount, currency: charged.presentmentCurrency }
+      : null,
   };
 }

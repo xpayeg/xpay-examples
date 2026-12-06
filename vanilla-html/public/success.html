@@ -92,8 +92,8 @@
             row("Status", session.status);
             row("Payment status", session.paymentStatus);
             // The total in the currency the order was priced in, and what the
-            // card is charged when that is another currency (a USD price
-            // charged in EGP). See /shared/order-view.js.
+            // card is charged when that is another currency
+            // (`presentmentDetails`). See /shared/order-view.js.
             const order = orderView(session);
             row("Total", formatMoney(order.amountTotal, order.currency));
             if (order.charge) {
