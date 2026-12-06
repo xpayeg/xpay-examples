@@ -75,6 +75,4 @@ export function getProduct(id: string): Product | undefined {
   return products.find((p) => p.id === id);
 }
 
-export function formatPrice(amount: number, currency: string): string {
-  return `${currency} ${(amount / 100).toFixed(2)}`;
-}
+export { formatMoney as formatPrice } from "./money";

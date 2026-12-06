@@ -50,6 +50,7 @@
 
     <script type="module">
       import { mountThemePicker } from "/shared/theme.js";
+      import { formatMoney, orderView } from "/shared/order-view.js";
       mountThemePicker("#theme-picker");
 
       const params = new URLSearchParams(window.location.search);
@@ -90,7 +91,14 @@
             row("Session ID", session.id);
             row("Status", session.status);
             row("Payment status", session.paymentStatus);
-            row("Total", `${session.currency} ${(session.amountTotal / 100).toFixed(2)}`);
+            // The total in the currency the order was priced in, and what the
+            // card is charged when that is another currency (a USD price
+            // charged in EGP). See /shared/order-view.js.
+            const order = orderView(session);
+            row("Total", formatMoney(order.amountTotal, order.currency));
+            if (order.charge) {
+              row(paid ? "Charged" : "To be charged", formatMoney(order.charge.amount, order.charge.currency));
+            }
             if (session.customer?.email) row("Email", session.customer.email);
 
             receiptEl.hidden = false;

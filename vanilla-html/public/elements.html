@@ -99,6 +99,7 @@
     <script type="module">
       import { mountThemePicker, getColorMode } from "/shared/theme.js";
       import { PUBLISHABLE_KEY } from "/config.js";
+      import { formatMoney, orderView } from "/shared/order-view.js";
       mountThemePicker("#theme-picker");
 
       // ── DOM refs ───────────────────────────────────────────────────────
@@ -114,67 +115,53 @@
       const payButton = document.getElementById("pay-button");
       const errorEl = document.getElementById("error");
 
-      // ── Helpers ────────────────────────────────────────────────────────
-      const fmt = (currency, minor) =>
-        `${currency} ${(Number(minor) / 100).toFixed(2)}`;
-
       // ── Render the order summary from the session ─────────────────────
       //
       // Everything that can change after `initCheckout` lands in here.
       // We DO NOT hardcode amounts — the server is the source of truth.
-      // Mirrors what the hosted checkout's PriceSummary does, using
-      // `session.totalDetails` for all breakdown lines.
+      //
+      // `session.currency` and the top-level amounts are what the card is
+      // charged. When the price is shown in another currency (a USD price
+      // charged in EGP), what the customer sees is in `presentmentDetails`.
+      // `orderView()` reads that first, as the hosted checkout does, so the
+      // summary and the Pay button match the price the customer was quoted.
+      // The Payment Element tells the customer the charge amount itself.
       function renderSession(session) {
+        const order = orderView(session);
+        const { currency } = order;
+
         // Line items: name + quantity + line total
-        const items = session.lineItems ?? [];
-        if (items.length === 0) {
+        if (order.lineItems.length === 0) {
           lineItemsEl.innerHTML = `<div class="muted">No items</div>`;
         } else {
-          lineItemsEl.innerHTML = items
-            .map((item) => {
-              const name = item.price?.product?.name ?? "Item";
-              const qty = item.quantity ?? 1;
-              const lineTotal = item.amountTotal ?? "0";
-              return `
+          lineItemsEl.innerHTML = order.lineItems
+            .map(
+              (item) => `
                 <div class="line-item">
                   <div class="line-item-info">
-                    <div class="line-item-name">${name}</div>
-                    <div class="muted line-item-qty">Qty ${qty}</div>
+                    <div class="line-item-name">${item.name}</div>
+                    <div class="muted line-item-qty">Qty ${item.quantity}</div>
                   </div>
-                  <div class="line-item-total">${fmt(session.currency, lineTotal)}</div>
+                  <div class="line-item-total">${formatMoney(item.amountTotal, item.currency)}</div>
                 </div>
-              `;
-            })
+              `,
+            )
             .join("");
         }
 
         // Summary breakdown — only show rows that exist on this session.
-        const td = session.totalDetails ?? {};
-        const rows = [];
-        if (session.amountSubtotal != null) {
-          rows.push(["Subtotal", fmt(session.currency, session.amountSubtotal)]);
+        const rows = [["Subtotal", formatMoney(order.amountSubtotal, currency)]];
+        if (order.discount > 0) {
+          rows.push(["Discount", `-${formatMoney(order.discount, currency)}`, "discount"]);
         }
-        if (Number(td.amountDiscount) > 0) {
-          rows.push([
-            "Discount",
-            `-${fmt(session.currency, td.amountDiscount)}`,
-            "discount",
-          ]);
+        if (order.tax > 0) {
+          rows.push(["Tax", formatMoney(order.tax, currency)]);
         }
-        if (Number(td.amountShipping) > 0) {
-          rows.push(["Shipping", fmt(session.currency, td.amountShipping)]);
+        if (order.vat > 0) {
+          rows.push(["VAT", formatMoney(order.vat, currency)]);
         }
-        if (Number(td.amountTax) > 0) {
-          rows.push(["Tax", fmt(session.currency, td.amountTax)]);
-        }
-        if (Number(td.amountCollectedVat) > 0) {
-          rows.push(["VAT", fmt(session.currency, td.amountCollectedVat)]);
-        }
-        if (Number(td.amountPlatformFee) > 0) {
-          rows.push([
-            "Processing fee",
-            fmt(session.currency, td.amountPlatformFee),
-          ]);
+        if (order.platformFee > 0) {
+          rows.push(["Processing fee", formatMoney(order.platformFee, currency)]);
         }
 
         summaryEl.hidden = false;
@@ -191,11 +178,11 @@
             .join("") +
           `<div class="summary-row total">
             <span>Total</span>
-            <span>${fmt(session.currency, session.amountTotal)}</span>
+            <span>${formatMoney(order.amountTotal, currency)}</span>
           </div>`;
 
         // Pay button label tracks the live total.
-        payButton.textContent = `Pay ${fmt(session.currency, session.amountTotal)}`;
+        payButton.textContent = `Pay ${formatMoney(order.amountTotal, currency)}`;
 
         // Promo state — driven by session.discounts.
         renderPromoState(session);

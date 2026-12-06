@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { XPayProvider, useCheckout, PaymentElement, type Checkout } from "@xpayeg/react";
 import { xpayPromise } from "@/components/xpay-loader";
-import { OrderSummary, type OrderSummaryProps } from "@/components/order-summary";
+import { OrderSummary } from "@/components/order-summary";
 import { PromoCodeInput } from "@/components/promo-code-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { ArrowLeft, Dices, Lock, ShieldCheck } from "lucide-react";
+import { formatMoney } from "@/lib/money";
+import { orderView } from "@/lib/order-view";
 import { generateRandomAppearance } from "@/lib/random-appearance";
 
 export default function CustomCheckoutPage() {
@@ -140,6 +142,7 @@ function CheckoutForm({ checkout }: { checkout: Checkout }) {
       status: checkout.status,
       canConfirm: checkout.canConfirm,
       currency: checkout.currency,
+      presentmentDetails: checkout.presentmentDetails,
       amountTotal: checkout.amountTotal,
       amountSubtotal: checkout.amountSubtotal,
       merchantName: checkout.merchantName,
@@ -158,6 +161,13 @@ function CheckoutForm({ checkout }: { checkout: Checkout }) {
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // `checkout.currency` and the top-level amounts are what the card is
+  // charged. When the price is shown in another currency (a USD price charged
+  // in EGP), what the customer sees is in `presentmentDetails`. Read it first
+  // so the summary and the Pay button match the price the customer was quoted.
+  // The Payment Element tells the customer the charge amount itself.
+  const order = orderView(checkout);
 
   const hasPromo = (checkout.discounts?.length ?? 0) > 0;
   const promoCode = checkout.discounts?.[0]?.promotionCodeCode ?? "";
@@ -184,7 +194,7 @@ function CheckoutForm({ checkout }: { checkout: Checkout }) {
     // "unpaid" and is paid afterwards at a kiosk. The success page reads the
     // session server-side and branches on paymentStatus, so it shows
     // "awaiting payment" for those instead of a receipt.
-        router.push(`/success?session_id=${checkout.id}`);
+    router.push(`/success?session_id=${checkout.id}`);
   };
 
   const handleApplyPromo = async (code: string) => {
@@ -232,12 +242,8 @@ function CheckoutForm({ checkout }: { checkout: Checkout }) {
               </div>
               <div className="p-5">
                 <OrderSummary
-                  currency={checkout.currency}
-                  amountSubtotal={checkout.amountSubtotal}
-                  amountTotal={checkout.amountTotal}
-                  totalDetails={checkout.totalDetails as OrderSummaryProps["totalDetails"]}
-                  lineItems={checkout.lineItems as OrderSummaryProps["lineItems"]}
-                  discounts={checkout.discounts as OrderSummaryProps["discounts"]}
+                  order={order}
+                  discounts={checkout.discounts}
                   onUpdateQuantity={handleUpdateQuantity}
                 />
               </div>
@@ -331,7 +337,7 @@ function CheckoutForm({ checkout }: { checkout: Checkout }) {
                 >
                   {confirming
                     ? "Processing..."
-                    : `Pay ${checkout.currency} ${(Number(checkout.amountTotal) / 100).toFixed(2)}`}
+                    : `Pay ${formatMoney(order.amountTotal, order.currency)}`}
                 </Button>
 
                 {paymentError && (

@@ -7,19 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CheckCircle2, Clock, ArrowRight } from "lucide-react";
+import { formatMoney } from "@/lib/money";
+import { orderView, type SessionAmounts } from "@/lib/order-view";
 
 /**
- * Local shape of the subset of CheckoutSessionResponseDto the success page
- * reads. Amounts mirror the API contract — smallest currency unit as `number`.
- * See apps/api/docs/BIGINT_MONEY_HANDLING.md.
+ * The fields of the checkout session (the API response) the success page
+ * reads, beyond its amounts. Amounts are in the currency's smallest unit.
  */
-interface SessionData {
+interface SessionData extends SessionAmounts {
   id: string;
   status: string;
   paymentStatus: string;
-  currency: string;
-  amountSubtotal: number;
-  amountTotal: number;
   merchantName: string;
   livemode: boolean;
   createdAt: string;
@@ -28,23 +26,6 @@ interface SessionData {
     email?: string;
     phone?: string;
   };
-  lineItems?: {
-    id: string;
-    description?: string;
-    quantity: number;
-    amountTotal?: number;
-    price?: {
-      unitAmount: number;
-      product?: { name: string };
-    };
-  }[];
-  totalDetails?: {
-    amountDiscount?: number;
-    amountShipping?: number;
-    amountTax?: number;
-    amountPlatformFee?: number;
-    amountCollectedVat?: number;
-  };
   discounts?: {
     promotionCodeCode?: string;
     coupon?: { name?: string };
@@ -52,11 +33,6 @@ interface SessionData {
   paymentMethodType?: string;
   cardBrand?: string;
   cardLast4?: string;
-}
-
-function fmt(amount: number | undefined, currency: string): string {
-  if (!amount) return "";
-  return `${currency} ${(amount / 100).toFixed(2)}`;
 }
 
 export default function SuccessPage() {
@@ -118,12 +94,10 @@ function SuccessContent() {
       })
     : null;
 
-  const td = session.totalDetails;
-  const discount = td?.amountDiscount ?? 0;
-  const shipping = td?.amountShipping ?? 0;
-  const tax = td?.amountTax ?? 0;
-  const platformFee = td?.amountPlatformFee ?? 0;
-  const vat = td?.amountCollectedVat ?? 0;
+  // The order in the currency it was priced in; `charge` is what the card
+  // paid when that was another currency (a USD price charged in EGP).
+  const order = orderView(session);
+  const { currency, discount, tax, vat, platformFee } = order;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -176,34 +150,22 @@ function SuccessContent() {
         </div>
 
         {/* Line items */}
-        {session.lineItems && session.lineItems.length > 0 && (
+        {order.lineItems.length > 0 && (
           <div className="border-b border-border/50 px-6 py-4">
             <div className="space-y-3">
-              {session.lineItems.map((item) => {
-                const itemName =
-                  item.price?.product?.name ?? item.description ?? "Item";
-                const unitPrice = item.price?.unitAmount ?? 0;
-
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">{itemName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {fmt(unitPrice, session.currency)} × {item.quantity}
-                      </p>
-                    </div>
-                    <p className="text-sm font-medium">
-                      {fmt(
-                        item.amountTotal ?? unitPrice * item.quantity,
-                        session.currency,
-                      )}
+              {order.lineItems.map((item) => (
+                <div key={item.id} className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatMoney(item.unitAmount, item.currency)} × {item.quantity}
                     </p>
                   </div>
-                );
-              })}
+                  <p className="text-sm font-medium">
+                    {formatMoney(item.amountTotal, item.currency)}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -221,37 +183,18 @@ function SuccessContent() {
 
         {/* Breakdown */}
         <div className="space-y-2 px-6 py-4">
-          <Row
-            label="Subtotal"
-            value={fmt(session.amountSubtotal, session.currency)}
-          />
+          <Row label="Subtotal" value={formatMoney(order.amountSubtotal, currency)} />
           {discount > 0 && (
             <Row
               label="Discount"
-              value={`-${fmt(td?.amountDiscount, session.currency)}`}
+              value={`-${formatMoney(discount, currency)}`}
               className="font-medium text-success"
             />
           )}
-          {shipping > 0 && (
-            <Row
-              label="Shipping"
-              value={fmt(td?.amountShipping, session.currency)}
-            />
-          )}
-          {tax > 0 && (
-            <Row label="Tax" value={fmt(td?.amountTax, session.currency)} />
-          )}
-          {vat > 0 && (
-            <Row
-              label="VAT"
-              value={fmt(td?.amountCollectedVat, session.currency)}
-            />
-          )}
+          {tax > 0 && <Row label="Tax" value={formatMoney(tax, currency)} />}
+          {vat > 0 && <Row label="VAT" value={formatMoney(vat, currency)} />}
           {platformFee > 0 && (
-            <Row
-              label="Processing Fee"
-              value={fmt(td?.amountPlatformFee, session.currency)}
-            />
+            <Row label="Processing Fee" value={formatMoney(platformFee, currency)} />
           )}
 
           <div className="my-3 h-px w-full bg-border/50" />
@@ -261,9 +204,15 @@ function SuccessContent() {
               Total
             </span>
             <span className="text-2xl font-medium tracking-tight">
-              {fmt(session.amountTotal, session.currency)}
+              {formatMoney(order.amountTotal, currency)}
             </span>
           </div>
+          {order.charge && (
+            <p className="text-right text-xs text-muted-foreground">
+              {isPaid ? "Charged" : "To be charged"}{" "}
+              {formatMoney(order.charge.amount, order.charge.currency)}
+            </p>
+          )}
         </div>
 
         {/* Customer */}

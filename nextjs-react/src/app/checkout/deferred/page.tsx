@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { generateRandomAppearance } from "@/lib/random-appearance";
-import { products } from "@/lib/products";
+import { formatPrice, products } from "@/lib/products";
 import { Dices, LayoutGrid, Lock, Minus, Plus, Rows3 } from "lucide-react";
 
 const CURRENCY = "EGP";
@@ -266,7 +266,7 @@ function DeferredCheckoutForm({
               <div>
                 <p className="text-sm font-medium">{product.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {(product.price / 100).toFixed(2)} {CURRENCY}
+                  {formatPrice(product.price, product.currency)}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -341,7 +341,7 @@ function DeferredCheckoutForm({
         onClick={handlePay}
       >
         <Lock className="mr-2 h-3.5 w-3.5" />
-        {confirming ? "Processing…" : `Pay ${(amount / 100).toFixed(2)} ${CURRENCY}`}
+        {confirming ? "Processing…" : `Pay ${formatPrice(amount, CURRENCY)}`}
       </Button>
 
       <p className="mt-3 text-center text-xs text-muted-foreground">

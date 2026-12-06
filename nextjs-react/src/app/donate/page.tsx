@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { xpayPromise } from "@/components/xpay-loader";
 import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { CheckCircle2 } from "lucide-react";
 import type { CheckoutInstance } from "@xpayeg/sdk";
@@ -151,7 +152,7 @@ export default function DonatePage() {
             <>
               Pay your reference at any Fawry outlet and your donation of{" "}
               <span className="font-medium text-foreground">
-                EGP {(sessionAmount / 100).toFixed(2)}
+                {formatMoney(sessionAmount, "EGP")}
               </span>{" "}
               will be confirmed automatically.
             </>
@@ -159,7 +160,7 @@ export default function DonatePage() {
             <>
               Your donation of{" "}
               <span className="font-medium text-foreground">
-                EGP {(sessionAmount / 100).toFixed(2)}
+                {formatMoney(sessionAmount, "EGP")}
               </span>{" "}
               has been received.
             </>
@@ -238,7 +239,7 @@ export default function DonatePage() {
               You are donating
             </p>
             <p className="text-3xl font-medium tracking-tight">
-              EGP {(amount / 100).toFixed(2)}
+              {formatMoney(amount, "EGP")}
             </p>
           </div>
 
